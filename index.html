@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Flight Harvester</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:2rem;line-height:1.45}
+  h1{margin:0 0 1rem}
+  .note{color:#666;margin:.5rem 0 1.5rem}
+  ul{padding-left:1.2rem}
+</style>
+<h1>Flight Harvester</h1>
+<p class="note">Static site is live. Below tries to load the latest deals index from the main repo.</p>
+<pre id="status">Loading deals…</pre>
+<ul id="list"></ul>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  const list = document.getElementById('list');
+  try {
+    const url = 'https://raw.githubusercontent.com/tklarge/Flight-harvester/main/deals/index.min.json';
+    const r = await fetch(url, {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+    const data = await r.json();
+    status.textContent = `Generated: ${data.generated_at_utc}`;
+    const items = [];
+    (data.origins || []).forEach(o => {
+      (o.results || []).forEach(res => {
+        items.push({
+          origin: o.origin,
+          dest: res.dest,
+          price: res.best?.price ?? null,
+          date: res.best?.date ?? ''
+        });
+      });
+    });
+    items
+      .filter(x => x.price != null)
+      .sort((a,b) => a.price - b.price)
+      .slice(0, 15)
+      .forEach(x => {
+        const li = document.createElement('li');
+        li.textContent = `${x.origin} → ${x.dest}  •  ${x.price.toFixed(2)}  •  ${x.date}`;
+        list.appendChild(li);
+      });
+    if (!list.children.length) status.textContent += '\n(No priced results yet.)';
+  } catch (e) {
+    status.textContent = 'Could not load deals index yet. (This is normal right after setup.)';
+  }
+})();
+</script>
+</html>
